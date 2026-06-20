@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Vehículos - Completo</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f9; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        .box { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        #log { background: #333; color: #0f0; padding: 10px; height: 100px; overflow-y: auto; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Sistema de Vehículos</h2>
+
+    <div class="box">
+        <input type="number" id="buscarId" placeholder="ID a buscar">
+        <button onclick="buscarPorId()">Buscar por ID</button>
+        <button onclick="cargarVehiculos()">Listar todos</button>
+    </div>
+
+    <div class="box">
+        <input type="hidden" id="idEdit">
+        <input type="text" id="modelo" placeholder="Modelo">
+        <input type="text" id="categoria" placeholder="Categoría">
+        <input type="number" id="precio" placeholder="Precio">
+        <button onclick="guardarVehiculo()">Guardar / Actualizar</button>
+    </div>
+
+    <table id="tabla">
+        <thead><tr><th>ID</th><th>Modelo</th><th>Categoría</th><th>Precio</th><th>Acción</th></tr></thead>
+        <tbody></tbody>
+    </table>
+
+    <p><strong>Respuesta del Servidor:</strong></p>
+    <div id="log"></div>
+</div>
+
+<script>
+    const URL = 'http://localhost:8080/api/vehiculos';
+    const log = (msg) => document.getElementById('log').innerText = JSON.stringify(msg, null, 2);
+
+    async function cargarVehiculos() {
+        const res = await fetch(URL);
+        const datos = await res.json();
+        log(datos);
+        const tbody = document.querySelector('#tabla tbody');
+        tbody.innerHTML = datos.map(v => `<tr>
+            <td>${v.id}</td><td>${v.modelo}</td><td>${v.categoria}</td><td>${v.precioPorDia}</td>
+            <td><button onclick="eliminar(${v.id})">Eliminar</button></td>
+        </tr>`).join('');
+    }
+
+    async function buscarPorId() {
+        const id = document.getElementById('buscarId').value;
+        const res = await fetch(`${URL}/${id}`);
+        const data = await res.json();
+        log(data);
+    }
+
+    async function guardarVehiculo() {
+        const id = document.getElementById('idEdit').value;
+        const body = {
+            modelo: document.getElementById('modelo').value,
+            categoria: document.getElementById('categoria').value,
+            precioPorDia: parseFloat(document.getElementById('precio').value),
+            unidadesDisponibles: 1
+        };
+        const method = id ? 'PUT' : 'POST';
+        const finalUrl = id ? `${URL}/${id}` : URL;
+        
+        const res = await fetch(finalUrl, {
+            method: method,
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        log(data);
+        cargarVehiculos();
+    }
+
+    async function eliminar(id) {
+        await fetch(`${URL}/${id}`, { method: 'DELETE' });
+        log("Vehículo eliminado: " + id);
+        cargarVehiculos();
+    }
+
+    cargarVehiculos();
+</script>
+</body>
+</html>
